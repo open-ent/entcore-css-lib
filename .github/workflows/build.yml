@@ -1,0 +1,62 @@
+name: Build
+
+# Contrôle de build d'entcore-css-lib sous la Node LTS (26) : même recette que
+# `./build.sh init build` (package.json généré depuis package.json.template, puis
+# `pnpm run release:build`), sans Docker. La CSS produite est consommée par
+# theme-open-ent (theme-release.yml), qui la reconstruit depuis les sources :
+# ce workflow ne publie rien, il garantit que la branche reste constructible.
+
+on:
+  push:
+    branches: [develop, '*-patched-dev', '*-patched']
+  pull_request:
+    branches: [develop, '*-patched-dev', '*-patched']
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build CSS (Node 26 / pnpm)
+    runs-on: ${{ vars.OEM_RUNNER || 'ubuntu-latest' }}
+    steps:
+      - uses: actions/checkout@v6
+
+      # Reproduit `build.sh init` : version = <base>-<branche>.<horodatage>.
+      - name: Générer package.json
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          set -euo pipefail
+          sed -e "s/%generateVersion%/$(date +%Y%m%d%H%M)/" \
+              -e "s|%branch%|${BRANCH//\//-}|" package.json.template > package.json
+          node -p "require('./package.json').version"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      # Version lue dans le champ packageManager de package.json.
+      - uses: pnpm/action-setup@v6
+
+      - name: Installer les dépendances
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Construire
+        run: pnpm run release:build
+
+      - name: Vérifier le résultat
+        run: |
+          test -s dist/index.css || { echo "::error::dist/index.css absent ou vide"; exit 1; }
+          test -n "$(ls -A dist/fonts/generic-icons 2>/dev/null)" || { echo "::error::polices generic-icons absentes de dist/"; exit 1; }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: entcore-css-lib-dist
+          path: dist/
+          retention-days: 7

@@ -2,6 +2,10 @@
   "name": "ode-csslib",
   "version": "4.3.10-%branch%.%generateVersion%",
   "description": "Edifice Legacy CSS framework",
+  "packageManager": "pnpm@10.18.2",
+  "engines": {
+    "node": ">=26"
+  },
   "scripts": {
     "copy-fonts": "cpr node_modules/entcore-generic-icons/fonts/ assets/fonts/generic-icons/ -o",
     "sass:watch": "sass --source-map -w scss/index.scss docs/index.css",

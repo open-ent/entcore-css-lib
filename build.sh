@@ -33,31 +33,31 @@ init () {
   sed -i "s/%branch%/${BRANCH_NAME}/" package.json
 
   echo "[init] Install pnpm dependencies..."
-  docker-compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "pnpm install"
+  docker compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "pnpm install"
 }
 
 build () {
   local extras=$1
-  docker-compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "pnpm run release:build"
+  docker compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "pnpm run release:build"
   echo "entcore-css-lib `date +'%d/%m/%Y %H:%M:%S'`" >> dist/version.txt
 }
 
 watch () {
-  docker-compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "pnpm run watch"
+  docker compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "pnpm run watch"
 }
 
 lint () {
-  docker-compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "pnpm run dev:lint"
+  docker compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "pnpm run dev:lint"
 }
 
 lint-fix () {
-  docker-compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "pnpm run dev:lint-fix"
+  docker compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "pnpm run dev:lint-fix"
 }
 
 publish () {
   LOCAL_BRANCH=`echo $GIT_BRANCH | sed -e "s|origin/||g"`
   echo "Publish using tag $LOCAL_BRANCH"
-  docker-compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "pnpm publish --no-git-checks --tag $LOCAL_BRANCH"
+  docker compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "pnpm publish --no-git-checks --tag $LOCAL_BRANCH"
 }
 
 for param in "$@"
